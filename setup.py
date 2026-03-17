@@ -11,7 +11,7 @@ setup(
     author_email='compcylab@gmail.com',
     url='https://github.com/CompCy-lab/SketchKH',
     license='MIT',
-    python_requires='>=3.6, <3.10',
+    python_requires='>=3.6',
     long_description=long_description,
     long_description_content_type = 'text/markdown',
     packages = find_packages(),
