@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sketchKH"
+version = "0.1.3"
+description = "Distribution-based sketching of single-cell samples"
+readme = "README.md"
+requires-python = ">=3.6"
+license = { text = "MIT" }
+authors = [
+    { name = "CompCy Lab", email = "compcylab@gmail.com" }
+]
+dependencies = [
+    "anndata>=0.7.6",
+    "numpy>=1.22.4",
+    "scipy>=1.7.1",
+    "numba",
+    "tqdm",
+    "joblib",
+    "tqdm_joblib",
+]
+keywords = [
+    "cytometry",
+    "single-cell bioinformatics",
+    "clinical prediction",
+    "compression",
+    "computational biology",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+]
+
+[project.urls]
+Homepage = "https://github.com/CompCy-lab/SketchKH"

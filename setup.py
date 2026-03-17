@@ -5,7 +5,7 @@ with open('README.md', 'r') as f:
 
 setup(
     name='sketchKH',
-    version='0.1.2',
+    version='0.1.3',
     description='Distribution-based sketching of single-cell samples',
     author='CompCy Lab',
     author_email='compcylab@gmail.com',
@@ -20,10 +20,11 @@ setup(
         'Intended Audience :: Science/Research',
         'Topic :: Scientific/Engineering :: Bio-Informatics',
         'License :: OSI Approved :: MIT License',
-        'Programming Language :: Python :: 3.6',
-        'Programming Language :: Python :: 3.7',
         'Programming Language :: Python :: 3.8',
         'Programming Language :: Python :: 3.9',
+        'Programming Language :: Python :: 3.10',
+        'Programming Language :: Python :: 3.11',
+        'Programming Language :: Python :: 3.12',
         'Operating System :: OS Independent',
     ],
     keywords=[
