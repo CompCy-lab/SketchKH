@@ -1,5 +1,4 @@
 import numpy as np
-from tqdm import tqdm
 import anndata
 from typing import Union
 import scipy
@@ -8,6 +7,7 @@ from pandas.api.types import is_numeric_dtype
 from numba import njit
 from joblib import Parallel, delayed
 from tqdm_joblib import tqdm_joblib
+from scipy import sparse
 
 def random_feats(X: np.ndarray,
                 gamma: Union[int, float] = 1,
@@ -29,17 +29,14 @@ def random_feats(X: np.ndarray,
     ----------
     """
     scale = 1 / gamma
-
-    if (frequency_seed is not None):
-        np.random.seed(frequency_seed)
-        W = np.random.normal(scale = scale, size = (X.shape[1], 1000))
-    else:
-        W = np.random.normal(scale = scale, size = (X.shape[1], 1000))
+    rng = np.random.RandomState(frequency_seed)
+    W = rng.normal(scale = scale, size = (X.shape[1], 1000))
 
     XW = np.dot(X, W)
-    sin_XW = np.sin(XW)
-    cos_XW = np.cos(XW)
-    phi = np.concatenate((cos_XW, sin_XW), axis=1)
+
+    phi = np.empty((X.shape[0], 2000))
+    np.cos(XW, out = phi[:, :1000])
+    np.sin(XW, out = phi[:, 1000:])
 
     return phi
 
