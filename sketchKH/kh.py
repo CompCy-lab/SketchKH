@@ -1,13 +1,12 @@
 import numpy as np
-from tqdm import tqdm
 import anndata
 from typing import Union
-import scipy
 import logging
 from pandas.api.types import is_numeric_dtype
 from numba import njit
 from joblib import Parallel, delayed
 from tqdm_joblib import tqdm_joblib
+from scipy import sparse
 
 def random_feats(X: np.ndarray,
                 gamma: Union[int, float] = 1,
@@ -29,17 +28,14 @@ def random_feats(X: np.ndarray,
     ----------
     """
     scale = 1 / gamma
-
-    if (frequency_seed is not None):
-        np.random.seed(frequency_seed)
-        W = np.random.normal(scale = scale, size = (X.shape[1], 1000))
-    else:
-        W = np.random.normal(scale = scale, size = (X.shape[1], 1000))
+    rng = np.random.RandomState(frequency_seed)
+    W = rng.normal(scale = scale, size = (X.shape[1], 1000))
 
     XW = np.dot(X, W)
-    sin_XW = np.sin(XW)
-    cos_XW = np.cos(XW)
-    phi = np.concatenate((cos_XW, sin_XW), axis=1)
+
+    phi = np.empty((X.shape[0], 2000))
+    np.cos(XW, out = phi[:, :1000])
+    np.sin(XW, out = phi[:, 1000:])
 
     return phi
 
@@ -72,13 +68,12 @@ def kernel_herding(phi: np.ndarray, num_subsamples: int):
 
     w_0 = np.copy(w_t)
     for subsample_idx in range(num_subsamples): #find argmax
+        scores = phi @ w_t
         max_score = -1e20
         new_ind = -1
         for cell_idx in range(num_cells):
             if selected_mask[cell_idx] == 0:
-                score = 0.0
-                for feature_idx in range(num_features):
-                    score += phi[cell_idx, feature_idx] * w_t[feature_idx]
+                score = scores[cell_idx]
                 if score > max_score:
                     max_score = score
                     new_ind = cell_idx
@@ -93,7 +88,7 @@ def kernel_herding(phi: np.ndarray, num_subsamples: int):
     return kh_indices
 
 def _parse_input(adata: anndata.AnnData):
-    """accesses and parses data from adata object
+    """Accesses and parses data from adata object
 
     Parameters
     adata: anndata.AnnData
@@ -106,16 +101,12 @@ def _parse_input(adata: anndata.AnnData):
         array of data (dimensions = cells x features)
     ----------
     """
-    try:
-        if isinstance(adata, anndata.AnnData):
-            X = adata.X.copy()
-        if isinstance(X, scipy.sparse.csr_matrix):
-            X = np.asarray(X.todense())
-        if is_numeric_dtype(adata.obs_names):
-            logging.warning('Converting cell IDs to strings.')
-            adata.obs_names = adata.obs_names.astype('str')
-    except NameError:
-        pass
+    X = adata.X
+    if sparse.issparse(X):
+        X = X.toarray()
+    if is_numeric_dtype(adata.obs_names):
+        logging.warning('Converting cell IDs to strings.')
+        adata.obs_names = adata.obs_names.astype('str')
     
     return X
 
@@ -144,7 +135,7 @@ def kernel_herding_main(sample_set_ind,
         indices of subsampled cells within the sample-set
     ----------
     """
-    X = X[sample_set_ind, :]
+    X = X[sample_set_ind, :] #will create a copy
     phi = random_feats(X, gamma = gamma, frequency_seed = frequency_seed)
     kh_indices = kernel_herding(phi, num_subsamples)
 
@@ -156,8 +147,9 @@ def sketch(adata,
             gamma: Union[int, float] = 1,
             frequency_seed: int = None,
             num_subsamples: int = 500,
-            n_jobs: int = -1):
-    """constructs a sketch using kernel herding and random Fourier frequency features
+            backend: str = 'threading',
+            n_jobs: int = 1):
+    """Constructs a sketch using kernel herding and random Fourier frequency features
 
     Parameters
     adata: anndata.Anndata
@@ -175,7 +167,9 @@ def sketch(adata,
         random state parameter     
     num_samples: int (default = None)
         number of cells to subsample per sample-set
-    n_jobs: int (default = -1)
+    backend: str (default = 'threading')
+        backend for parallelization
+    n_jobs: int (default = 1)
         number of tasks
     ----------
 
@@ -209,8 +203,8 @@ def sketch(adata,
     def process_set(i, inds):
         return kernel_herding_main(sample_set_ind = inds, X = X, gamma = gamma, frequency_seed = frequency_seed, num_subsamples = num_subsamples)
 
-    with tqdm_joblib(tqdm(desc="Performing subsampling", total = n_sample_sets)):
-        kh_indices = Parallel(n_jobs=n_jobs)(delayed(process_set)(i, inds) for i, inds in enumerate(sample_set_inds))
+    with tqdm_joblib(total=n_sample_sets, desc='Performing subsampling'):
+        kh_indices = Parallel(n_jobs=n_jobs, backend=backend)(delayed(process_set)(i, inds) for i, inds in enumerate(sample_set_inds))
 
     subsampled_cell_indices = [sample_set_inds[i][kh_indices[i]] for i in range(n_sample_sets)]
     subsampled_cell_indices = np.concatenate(subsampled_cell_indices)
