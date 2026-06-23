@@ -89,7 +89,7 @@ def kernel_herding(phi: np.ndarray, num_subsamples: int):
     return kh_indices
 
 def _parse_input(adata: anndata.AnnData):
-    """accesses and parses data from adata object
+    """Accesses and parses data from adata object
 
     Parameters
     adata: anndata.AnnData
@@ -102,16 +102,13 @@ def _parse_input(adata: anndata.AnnData):
         array of data (dimensions = cells x features)
     ----------
     """
-    try:
-        if isinstance(adata, anndata.AnnData):
-            X = adata.X.copy()
-        if isinstance(X, scipy.sparse.csr_matrix):
-            X = np.asarray(X.todense())
-        if is_numeric_dtype(adata.obs_names):
-            logging.warning('Converting cell IDs to strings.')
-            adata.obs_names = adata.obs_names.astype('str')
-    except NameError:
-        pass
+    if isinstance(adata, anndata.AnnData):
+        X = adata.X
+    if sparse.issparse(X):
+        X = X.toarray()
+    if is_numeric_dtype(adata.obs_names):
+        logging.warning('Converting cell IDs to strings.')
+        adata.obs_names = adata.obs_names.astype('str')
     
     return X
 
