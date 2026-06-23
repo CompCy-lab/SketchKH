@@ -1,7 +1,6 @@
 import numpy as np
 import anndata
 from typing import Union
-import scipy
 import logging
 from pandas.api.types import is_numeric_dtype
 from numba import njit
