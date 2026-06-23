@@ -69,13 +69,12 @@ def kernel_herding(phi: np.ndarray, num_subsamples: int):
 
     w_0 = np.copy(w_t)
     for subsample_idx in range(num_subsamples): #find argmax
+        scores = phi @ w_t
         max_score = -1e20
         new_ind = -1
         for cell_idx in range(num_cells):
             if selected_mask[cell_idx] == 0:
-                score = 0.0
-                for feature_idx in range(num_features):
-                    score += phi[cell_idx, feature_idx] * w_t[feature_idx]
+                score = scores[cell_idx]
                 if score > max_score:
                     max_score = score
                     new_ind = cell_idx
