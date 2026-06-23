@@ -102,8 +102,7 @@ def _parse_input(adata: anndata.AnnData):
         array of data (dimensions = cells x features)
     ----------
     """
-    if isinstance(adata, anndata.AnnData):
-        X = adata.X
+    X = adata.X
     if sparse.issparse(X):
         X = X.toarray()
     if is_numeric_dtype(adata.obs_names):
@@ -137,7 +136,7 @@ def kernel_herding_main(sample_set_ind,
         indices of subsampled cells within the sample-set
     ----------
     """
-    X = X[sample_set_ind, :]
+    X = X[sample_set_ind, :] #will create a copy
     phi = random_feats(X, gamma = gamma, frequency_seed = frequency_seed)
     kh_indices = kernel_herding(phi, num_subsamples)
 
@@ -149,8 +148,9 @@ def sketch(adata,
             gamma: Union[int, float] = 1,
             frequency_seed: int = None,
             num_subsamples: int = 500,
-            n_jobs: int = -1):
-    """constructs a sketch using kernel herding and random Fourier frequency features
+            backend: str = 'threading',
+            n_jobs: int = 1):
+    """Constructs a sketch using kernel herding and random Fourier frequency features
 
     Parameters
     adata: anndata.Anndata
@@ -168,7 +168,9 @@ def sketch(adata,
         random state parameter     
     num_samples: int (default = None)
         number of cells to subsample per sample-set
-    n_jobs: int (default = -1)
+    backend: str (default = 'threading')
+        backend for parallelization
+    n_jobs: int (default = 1)
         number of tasks
     ----------
 
@@ -202,8 +204,8 @@ def sketch(adata,
     def process_set(i, inds):
         return kernel_herding_main(sample_set_ind = inds, X = X, gamma = gamma, frequency_seed = frequency_seed, num_subsamples = num_subsamples)
 
-    with tqdm_joblib(tqdm(desc="Performing subsampling", total = n_sample_sets)):
-        kh_indices = Parallel(n_jobs=n_jobs)(delayed(process_set)(i, inds) for i, inds in enumerate(sample_set_inds))
+    with tqdm_joblib(total=n_sample_sets, desc='Performing subsampling'):
+        kh_indices = Parallel(n_jobs=n_jobs, backend=backend)(delayed(process_set)(i, inds) for i, inds in enumerate(sample_set_inds))
 
     subsampled_cell_indices = [sample_set_inds[i][kh_indices[i]] for i in range(n_sample_sets)]
     subsampled_cell_indices = np.concatenate(subsampled_cell_indices)
